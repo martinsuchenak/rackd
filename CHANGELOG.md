@@ -9,7 +9,7 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
 
 ## [Unreleased]
 
-## [0.8.0] - 2026-11-22
+## [0.8.0] - 2026-12-05
 
 Rackd now runs on PostgreSQL or MySQL 8 as well as SQLite. Existing SQLite
 installs keep working unchanged; moving one to a database server is a single
