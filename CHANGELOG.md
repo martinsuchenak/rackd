@@ -37,6 +37,12 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
   admins demoting, deactivating or deleting each other at the same time could
   both pass the last-admin check and leave no admin. The check now runs in
   the same transaction as the change, serialized on every backend.
+- A failed call to a DNS provider no longer quotes the provider's response.
+  "Test Connection" (API and MCP) returned the status line, the request path
+  and up to 512 bytes of whatever the endpoint answered, so an admin could
+  read part of any reachable service's response through it. Errors now give
+  the status and whether the answer was empty or an HTML page. The response
+  isn't logged either, since operators can read the in-app log.
 
 ## [0.8.0] - 2026-12-05
 
