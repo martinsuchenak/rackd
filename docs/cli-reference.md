@@ -1435,6 +1435,7 @@ Available Commands:
    delete          Delete a user
    password        Change a user's password
    reset-password  Reset a user's password directly in the database (no server required)
+   grant-admin     Give a user the admin role directly in the database, reactivating them if needed (no server required)
 
 Global Flags:
    -h, --help  Show help for the command
@@ -1548,6 +1549,24 @@ Flags:
                           (default: DATA_DIR, or ./data)
        --username string  Username of the account to reset (e.g. admin)
                           (Required)
+
+Global Flags:
+   -h, --help  Show help for the command
+```
+
+### `rackd user grant-admin`
+
+```text
+Name:
+   rackd user grant-admin - Give a user the admin role directly in the database, reactivating them if needed (no server required)
+
+Usage:
+   rackd user grant-admin [flags]
+
+Flags:
+       --data-dir string  Data directory containing rackd.db
+                          (default: DATA_DIR, or ./data)
+       --username string  Username of the account to make an admin (Required)
 
 Global Flags:
    -h, --help  Show help for the command
