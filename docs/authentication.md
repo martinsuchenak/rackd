@@ -250,6 +250,23 @@ for its flags. The command prompts for the new password (hidden input),
 applies the same bcrypt hashing as the server, and invalidates all active
 sessions for the user.
 
+### Recovering admin access
+
+The server won't remove, demote or deactivate the last active admin, but an
+install can still end up without one outside the app (a restored backup, a
+hand-edited database). Make a user an admin again offline, with the server
+stopped:
+
+```bash
+rackd user grant-admin --data-dir ./data --username alice
+```
+
+It gives the user the built-in `admin` role and reactivates them if they
+were deactivated. Running it on a user who is already an active admin
+changes nothing. The change is recorded in the audit log with source `cli`.
+Combine it with `reset-password` if the password is lost too. See
+[`rackd user grant-admin`](cli-reference.md#rackd-user-grant-admin).
+
 ## Troubleshooting
 
 ### "No initial admin configured"

@@ -26,6 +26,7 @@ func Command() *cli.Command {
 			DeleteCommand(),
 			ChangePasswordCommand(),
 			ResetPasswordCommand(),
+			GrantAdminCommand(),
 		},
 	}
 }

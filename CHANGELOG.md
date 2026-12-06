@@ -9,6 +9,13 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
 
 ## [Unreleased]
 
+### Added
+
+- `rackd user grant-admin --username <name>` makes a user an active admin
+  directly in the database, with the server stopped. It is the recovery path
+  when an install has no usable admin, alongside `rackd user reset-password`,
+  and records the change in the audit log with source `cli`.
+
 ### Security
 
 - An MCP OAuth refresh can no longer widen a token's scope. A refresh asking
