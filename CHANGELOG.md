@@ -43,6 +43,10 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
   read part of any reachable service's response through it. Errors now give
   the status and whether the answer was empty or an HTML page. The response
   isn't logged either, since operators can read the in-app log.
+- Discovery refuses subnets in the IPv6 transition prefixes (NAT64
+  `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 `2002::/16`, Teredo `2001::/32`).
+  Each carries an IPv4 address inside, so a scan of one could reach loopback
+  or link-local addresses the IPv4 check refuses.
 
 ## [0.8.0] - 2026-12-05
 

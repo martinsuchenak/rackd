@@ -144,7 +144,7 @@ curl -H "Authorization: Bearer $RACKD_TOKEN" -X POST http://localhost:8080/api/v
 ### Scan Limitations
 
 - **Maximum subnet size**: /16 (65,536 hosts)
-- **Addresses never scanned**: subnets that include loopback (`127.0.0.0/8`, `::1`), link-local (`169.254.0.0/16`, which includes cloud metadata services, and `fe80::/10`), unspecified (`0.0.0.0/8`, `::`), multicast, reserved (`240.0.0.0/4`) or IPv4-mapped IPv6 addresses are refused with `400`. Private ranges can be scanned.
+- **Addresses never scanned**: subnets that include loopback (`127.0.0.0/8`, `::1`), link-local (`169.254.0.0/16`, which includes cloud metadata services, and `fe80::/10`), unspecified (`0.0.0.0/8`, `::`), multicast, reserved (`240.0.0.0/4`), IPv4-mapped IPv6 addresses or the IPv6 transition prefixes that carry an IPv4 address (NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 `2002::/16`, Teredo `2001::/32`) are refused with `400`; scan an IPv4 network by its IPv4 subnet. Private ranges can be scanned.
 - **Scans at once**: at most 4 scans run at the same time across the server; another is refused with `429 TOO_MANY_SCANS` until one finishes
 - **Workers and timeouts**: chosen automatically per scan (1-100 workers, 0.5-10 seconds per probe), unless a profile sets them
 

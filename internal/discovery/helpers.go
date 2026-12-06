@@ -33,6 +33,9 @@ func (e *SubnetNotScannableError) Error() string {
 // unscannable lists ranges that aren't hosts on a network: probing them would
 // reach the server itself or the cloud metadata service (169.254.169.254).
 // Private ranges stay scannable, since finding devices on them is the point.
+// The IPv6 transition prefixes carry an IPv4 address inside (64:ff9b::7f00:1
+// is 127.0.0.1 through a NAT64 gateway), so they could reach the ranges above
+// by another name; an IPv4 network is scanned by its IPv4 subnet instead.
 var unscannable = []struct {
 	prefix netip.Prefix
 	reason string
@@ -47,6 +50,10 @@ var unscannable = []struct {
 	{netip.MustParsePrefix("::ffff:0:0/96"), "IPv4-mapped"},
 	{netip.MustParsePrefix("fe80::/10"), "link-local"},
 	{netip.MustParsePrefix("ff00::/8"), "multicast"},
+	{netip.MustParsePrefix("64:ff9b::/96"), "NAT64"},
+	{netip.MustParsePrefix("64:ff9b:1::/48"), "NAT64"},
+	{netip.MustParsePrefix("2002::/16"), "6to4"},
+	{netip.MustParsePrefix("2001::/32"), "Teredo"},
 }
 
 // checkScannable returns a *SubnetNotScannableError if subnet overlaps a
