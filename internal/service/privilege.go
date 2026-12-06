@@ -25,7 +25,9 @@ import (
 // admins can assign; the last active admin can't be removed.
 
 // ErrLastAdmin is returned when a change would leave no active admin.
-var ErrLastAdmin = errors.New("this would leave no active admin")
+// Storage enforces it atomically; the check here only fails early, before
+// any other change is made.
+var ErrLastAdmin = storage.ErrLastAdmin
 
 // PrivilegeError is a refusal under these rules. It matches ErrForbidden, and
 // its message says why, so the API can show it.

@@ -244,6 +244,13 @@ func (s *UserService) Update(ctx context.Context, id string, req *model.UpdateUs
 	}
 	user.UpdatedAt = time.Now().UTC()
 
+	// The admin role changes first: storage refuses a demotion that would
+	// leave no active admin, and then nothing else in the request is saved.
+	if adminRoleChange != nil {
+		if err := adminRoleChange(); err != nil {
+			return nil, err
+		}
+	}
 	if err := s.store.UpdateUser(enrichAuditCtx(ctx), user); err != nil {
 		return nil, err
 	}
@@ -253,9 +260,6 @@ func (s *UserService) Update(ctx context.Context, id string, req *model.UpdateUs
 		s.endAccess(ctx, id)
 	}
 	if adminRoleChange != nil {
-		if err := adminRoleChange(); err != nil {
-			return nil, err
-		}
 		if updated, err := s.store.GetUser(ctx, id); err == nil {
 			user = updated
 		}

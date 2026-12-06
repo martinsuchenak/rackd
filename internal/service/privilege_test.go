@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -298,4 +299,64 @@ func TestAnOAuthTokenGrantsOnlyWithinItsScope(t *testing.T) {
 	if err := f.roles.GrantPermission(scoped, other, f.perms["roles:update"]); err != nil {
 		t.Errorf("grant a permission within the scope: %v", err)
 	}
+}
+
+// Two admins demoting each other at once, as in Strix vuln-0004: the service
+// checks pass for both, but storage lets only one change commit.
+func TestAdminsDemotingEachOtherAtOnceLeaveOne(t *testing.T) {
+	f := newPrivilegeFixture(t)
+	other := f.user("other", f.adminRole())
+	no := false
+	for round := 0; round < 10; round++ {
+		var wg sync.WaitGroup
+		errs := make([]error, 2)
+		start := make(chan struct{})
+		for i, pair := range [][2]string{{f.admin, other}, {other, f.admin}} {
+			wg.Add(1)
+			go func(i int, caller, target string) {
+				defer wg.Done()
+				<-start
+				_, errs[i] = f.users.Update(as(caller), target, &model.UpdateUserRequest{IsAdmin: &no})
+			}(i, pair[0], pair[1])
+		}
+		close(start)
+		wg.Wait()
+
+		ok := 0
+		for _, err := range errs {
+			switch {
+			case err == nil:
+				ok++
+			case !errors.Is(err, ErrLastAdmin) && !errors.Is(err, ErrForbidden) && !isPrivilegeError(err):
+				t.Fatalf("round %d: %v", round, err)
+			}
+		}
+		isAdmin := true
+		admins, err := f.store.ListUsers(f.sys(), &model.UserFilter{IsAdmin: &isAdmin})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok != 1 || len(admins) != 1 {
+			t.Fatalf("round %d: %d demotions succeeded, %d admins left; want 1 and 1", round, ok, len(admins))
+		}
+		// Restore the pair for the next round.
+		yes := true
+		if _, err := f.users.Update(as(admins[0].ID), otherOf(admins[0].ID, f.admin, other), &model.UpdateUserRequest{IsAdmin: &yes}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A demotion that lost the race can also find its caller no longer an admin,
+// refused as forbidden or as a privilege error.
+func isPrivilegeError(err error) bool {
+	var pe *PrivilegeError
+	return errors.As(err, &pe)
+}
+
+func otherOf(id, a, b string) string {
+	if id == a {
+		return b
+	}
+	return a
 }

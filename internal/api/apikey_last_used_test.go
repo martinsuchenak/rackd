@@ -87,6 +87,9 @@ func TestAuthenticateAPIKeyRecordsUseOncePerInterval(t *testing.T) {
 	}
 
 	// A rejected request (owner deactivated) does not count as use.
+	if err := base.CreateInitialAdmin(ctx, "spare-admin", "spare@test.local", "Spare", "securepassword123"); err != nil {
+		t.Fatal(err) // storage keeps an active admin
+	}
 	if err := base.UpdateAPIKeyLastUsed(ctx, key.ID, time.Now().Add(-time.Hour)); err != nil {
 		t.Fatal(err)
 	}

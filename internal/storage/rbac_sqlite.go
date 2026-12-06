@@ -557,21 +557,17 @@ func (s *SQLiteStorage) RemoveRoleFromUser(ctx context.Context, userID, roleID s
 }
 
 // changeUserRoles runs a change to a user's roles and updates the user's
-// is_admin to match, in one transaction.
+// is_admin to match, in one transaction that refuses to remove the last admin.
 func (s *SQLiteStorage) changeUserRoles(ctx context.Context, userID string, change func(tx dbConn) error) error {
-	tx, err := s.q.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	if err := change(tx); err != nil {
-		return fmt.Errorf("failed to change user roles: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, syncIsAdminSQL+` WHERE id = ?`, userID); err != nil {
-		return fmt.Errorf("failed to update is_admin: %w", err)
-	}
-	return tx.Commit()
+	return s.keepingAnAdmin(ctx, func(tx dbConn) error {
+		if err := change(tx); err != nil {
+			return fmt.Errorf("failed to change user roles: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, syncIsAdminSQL+` WHERE id = ?`, userID); err != nil {
+			return fmt.Errorf("failed to update is_admin: %w", err)
+		}
+		return nil
+	})
 }
 
 func (s *SQLiteStorage) RBACManager() *rbac.Manager { return s.rbacManager }
