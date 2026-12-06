@@ -442,6 +442,7 @@ A request without a valid token gets HTTP `401` before any JSON-RPC handling, wi
 - Regularly rotate API keys and review OAuth client registrations
 - Monitor MCP access logs for suspicious activity
 - Consider rate limiting for production deployments
+- Requests are capped at 1 MiB, and a JSON-RPC batch (protocol 2025-03-26) at 32 calls; a larger batch gets `-32600 Invalid Request`
 
 ## Managing OAuth Clients
 

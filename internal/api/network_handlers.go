@@ -290,13 +290,8 @@ func (h *Handler) getPoolHeatmap(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) bulkCreateNetworks(w http.ResponseWriter, r *http.Request) {
-	var networks []*model.Network
-	if err := json.NewDecoder(r.Body).Decode(&networks); err != nil {
-		h.invalidJSON(w)
-		return
-	}
-	if len(networks) > 100 {
-		h.badRequest(w, "Maximum 100 items allowed in bulk operations")
+	networks, ok := decodeBulk[*model.Network](h, w, r)
+	if !ok {
 		return
 	}
 	// The service validates each network's fields like a single create does.

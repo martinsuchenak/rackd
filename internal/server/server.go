@@ -191,8 +191,9 @@ func Run(ctx context.Context, opts Options) error {
 	if err := runtime.RegisterTools(mcpServer); err != nil {
 		return err
 	}
-	// The MCP library decodes the whole body; cap it like every API route.
-	mcpHandler := api.LimitBody(mcpServer.HandleRequest)
+	// The MCP library decodes the whole body and runs every call in a batch;
+	// cap the body like every API route, and the calls per batch.
+	mcpHandler := api.LimitBody(api.LimitMCPBatch(mcpServer.HandleRequest))
 	mux.Handle("POST /mcp", mcpHandler)
 	mux.Handle("OPTIONS /mcp", mcpHandler)
 	mux.Handle("DELETE /mcp", mcpHandler)
