@@ -65,13 +65,12 @@ func JoinScopes(scopes []string) string {
 	return strings.Join(scopes, " ")
 }
 
-// IntersectScopes returns scopes that are present in both requested and allowed.
-// If requested contains "*", all allowed scopes are returned.
+// IntersectScopes returns the scopes present in both requested and allowed.
+// It fails closed: an empty request yields nothing, never everything allowed,
+// so a caller that filtered a request down to nothing can't widen it again.
+// "*" is an ordinary string here; callers that honour a wildcard expand it
+// themselves.
 func IntersectScopes(requested, allowed []string) []string {
-	if len(requested) == 0 {
-		return allowed
-	}
-
 	var result []string
 	for _, s := range requested {
 		if slices.Contains(allowed, s) {

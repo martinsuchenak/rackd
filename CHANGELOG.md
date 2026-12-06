@@ -9,6 +9,14 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
 
 ## [Unreleased]
 
+### Security
+
+- An MCP OAuth refresh can no longer widen a token's scope. A refresh asking
+  for a scope the token didn't hold (`*`, another permission, or any unknown
+  string) was given every permission the consenting user held; it is now
+  refused with `invalid_scope`. Revoke MCP OAuth tokens issued before this
+  release if a client may have used this.
+
 ## [0.8.0] - 2026-12-05
 
 Rackd now runs on PostgreSQL or MySQL 8 as well as SQLite. Existing SQLite

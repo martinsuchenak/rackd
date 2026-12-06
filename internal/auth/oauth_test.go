@@ -141,7 +141,7 @@ func TestIntersectScopes(t *testing.T) {
 		requested []string
 		wantLen   int
 	}{
-		{"empty requested returns all", nil, 3},
+		{"empty requested returns nothing", nil, 0},
 		{"wildcard returns nothing", []string{"*"}, 0},
 		{"subset", []string{"devices:read"}, 1},
 		{"intersection", []string{"devices:read", "unknown:scope"}, 1},
