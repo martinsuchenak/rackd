@@ -19,19 +19,44 @@ const (
 	FormatCSV  Format = "csv"
 )
 
-// sanitizeCell neutralizes CSV formula injection: spreadsheet applications
+// SafeCell neutralizes CSV formula injection: spreadsheet applications
 // (Excel, LibreOffice, Google Sheets) interpret a cell as a formula when it
-// starts with =, +, -, @, a tab, or a carriage return. Prefixing a single
-// quote forces the value to be treated as text.
-func sanitizeCell(value string) string {
+// starts with =, +, -, @, or with a tab or line break before one.
+// Prefixing a single quote forces the value to be treated as text. Write the
+// result with encoding/csv, which quotes a cell holding a comma, quote, CR or
+// LF, so a line break inside a value can't start a new row whose first cell
+// escaped this check.
+func SafeCell(value string) string {
 	if value == "" {
 		return value
 	}
 	switch value[0] {
-	case '=', '+', '-', '@', '\t', '\r':
+	case '=', '+', '-', '@', '\t', '\r', '\n':
+		return "'" + value
+	}
+	if strings.HasPrefix(value, "\u2028") || strings.HasPrefix(value, "\u2029") {
 		return "'" + value
 	}
 	return value
+}
+
+// WriteCSV writes header and rows as CSV, every cell passed through SafeCell.
+func WriteCSV(w io.Writer, header []string, rows [][]string) error {
+	cw := csv.NewWriter(w)
+	if err := cw.Write(header); err != nil {
+		return err
+	}
+	for _, row := range rows {
+		safe := make([]string, len(row))
+		for i, cell := range row {
+			safe[i] = SafeCell(cell)
+		}
+		if err := cw.Write(safe); err != nil {
+			return err
+		}
+	}
+	cw.Flush()
+	return cw.Error()
 }
 
 // ExportDevices exports devices to the specified format
@@ -65,18 +90,18 @@ func exportDevicesCSV(devices []model.Device, w io.Writer) error {
 	// Write rows
 	for _, device := range devices {
 		row := []string{
-			sanitizeCell(device.ID),
-			sanitizeCell(device.Name),
-			sanitizeCell(device.Hostname),
-			sanitizeCell(device.Description),
-			sanitizeCell(device.MakeModel),
-			sanitizeCell(device.OS),
-			sanitizeCell(device.DatacenterID),
-			sanitizeCell(device.Username),
-			sanitizeCell(device.Location),
-			sanitizeCell(joinAddresses(device.Addresses)),
-			sanitizeCell(strings.Join(device.Tags, ";")),
-			sanitizeCell(strings.Join(device.Domains, ";")),
+			SafeCell(device.ID),
+			SafeCell(device.Name),
+			SafeCell(device.Hostname),
+			SafeCell(device.Description),
+			SafeCell(device.MakeModel),
+			SafeCell(device.OS),
+			SafeCell(device.DatacenterID),
+			SafeCell(device.Username),
+			SafeCell(device.Location),
+			SafeCell(joinAddresses(device.Addresses)),
+			SafeCell(strings.Join(device.Tags, ";")),
+			SafeCell(strings.Join(device.Domains, ";")),
 			device.CreatedAt.Format(time.RFC3339),
 			device.UpdatedAt.Format(time.RFC3339),
 		}
@@ -127,12 +152,12 @@ func exportNetworksCSV(networks []model.Network, w io.Writer) error {
 	// Write rows
 	for _, network := range networks {
 		row := []string{
-			sanitizeCell(network.ID),
-			sanitizeCell(network.Name),
-			sanitizeCell(network.Subnet),
+			SafeCell(network.ID),
+			SafeCell(network.Name),
+			SafeCell(network.Subnet),
 			fmt.Sprintf("%d", network.VLANID),
-			sanitizeCell(network.Description),
-			sanitizeCell(network.DatacenterID),
+			SafeCell(network.Description),
+			SafeCell(network.DatacenterID),
 			network.CreatedAt.Format(time.RFC3339),
 			network.UpdatedAt.Format(time.RFC3339),
 		}
@@ -175,10 +200,10 @@ func exportDatacentersCSV(datacenters []model.Datacenter, w io.Writer) error {
 	// Write rows
 	for _, dc := range datacenters {
 		row := []string{
-			sanitizeCell(dc.ID),
-			sanitizeCell(dc.Name),
-			sanitizeCell(dc.Location),
-			sanitizeCell(dc.Description),
+			SafeCell(dc.ID),
+			SafeCell(dc.Name),
+			SafeCell(dc.Location),
+			SafeCell(dc.Description),
 			dc.CreatedAt.Format(time.RFC3339),
 			dc.UpdatedAt.Format(time.RFC3339),
 		}

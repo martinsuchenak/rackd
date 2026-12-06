@@ -1,11 +1,12 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"strings"
 
+	"github.com/martinsuchenak/rackd/internal/export"
 	appLog "github.com/martinsuchenak/rackd/internal/log"
 	"github.com/martinsuchenak/rackd/internal/storage"
 	"github.com/martinsuchenak/rackd/pkg/model"
@@ -45,7 +46,7 @@ func (s *LogService) Export(ctx context.Context, filter *model.LogFilter, format
 	entries := appLog.ListRecentEntries(filter)
 	switch strings.ToLower(format) {
 	case "csv":
-		return exportLogEntriesCSV(entries), nil
+		return exportLogEntriesCSV(entries)
 	case "json", "":
 		return json.MarshalIndent(entries, "", "  ")
 	default:
@@ -53,34 +54,17 @@ func (s *LogService) Export(ctx context.Context, filter *model.LogFilter, format
 	}
 }
 
-func exportLogEntriesCSV(entries []model.LogEntry) []byte {
-	var b strings.Builder
-	b.WriteString("id,timestamp,level,source,message,fields\n")
+func exportLogEntriesCSV(entries []model.LogEntry) ([]byte, error) {
+	rows := make([][]string, 0, len(entries))
 	for _, entry := range entries {
 		fields, _ := json.Marshal(entry.Fields)
-		writeCSVCell(&b, entry.ID)
-		b.WriteByte(',')
-		writeCSVCell(&b, entry.Timestamp.Format("2006-01-02T15:04:05Z07:00"))
-		b.WriteByte(',')
-		writeCSVCell(&b, entry.Level)
-		b.WriteByte(',')
-		writeCSVCell(&b, entry.Source)
-		b.WriteByte(',')
-		writeCSVCell(&b, entry.Message)
-		b.WriteByte(',')
-		writeCSVCell(&b, string(fields))
-		b.WriteByte('\n')
+		rows = append(rows, []string{
+			entry.ID, entry.Timestamp.Format("2006-01-02T15:04:05Z07:00"), entry.Level, entry.Source, entry.Message, string(fields),
+		})
 	}
-	return []byte(b.String())
-}
-
-func writeCSVCell(b *strings.Builder, value string) {
-	// Neutralize CSV formula injection (=, +, -, @, tab, CR prefixes).
-	switch {
-	case value == "":
-	case value[0] == '=', value[0] == '+', value[0] == '-', value[0] == '@', value[0] == '\t', value[0] == '\r':
-		value = "'" + value
+	var b bytes.Buffer
+	if err := export.WriteCSV(&b, []string{"id", "timestamp", "level", "source", "message", "fields"}, rows); err != nil {
+		return nil, err
 	}
-	escaped := strings.ReplaceAll(value, "\"", "\"\"")
-	fmt.Fprintf(b, "\"%s\"", escaped)
+	return b.Bytes(), nil
 }

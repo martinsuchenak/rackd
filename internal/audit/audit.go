@@ -3,9 +3,9 @@ package audit
 import (
 	"bytes"
 	"encoding/json"
-	"strings"
 	"time"
 
+	"github.com/martinsuchenak/rackd/internal/export"
 	"github.com/martinsuchenak/rackd/pkg/model"
 )
 
@@ -14,52 +14,21 @@ func ExportAuditLogsJSON(logs []model.AuditLog) ([]byte, error) {
 	return json.MarshalIndent(logs, "", "  ")
 }
 
-// Export audit logs to CSV
+// ExportAuditLogsCSV exports audit logs as CSV. Usernames, errors and
+// resource IDs can hold text a user chose, so every cell goes through the
+// shared formula guard and a real CSV writer.
 func ExportAuditLogsCSV(logs []model.AuditLog) ([]byte, error) {
-	var buf bytes.Buffer
-	buf.WriteString("ID,Timestamp,Action,Resource,ResourceID,UserID,Username,IPAddress,Status,Error,Source\n")
-
+	rows := make([][]string, 0, len(logs))
 	for _, log := range logs {
-		buf.WriteString(csvCell(log.ID))
-		buf.WriteByte(',')
-		buf.WriteString(log.Timestamp.Format(time.RFC3339))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.Action))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.Resource))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.ResourceID))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.UserID))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.Username))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.IPAddress))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.Status))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.Error))
-		buf.WriteByte(',')
-		buf.WriteString(csvCell(log.Source))
-		buf.WriteByte('\n')
+		rows = append(rows, []string{
+			log.ID, log.Timestamp.Format(time.RFC3339), log.Action, log.Resource, log.ResourceID,
+			log.UserID, log.Username, log.IPAddress, log.Status, log.Error, log.Source,
+		})
 	}
-
+	var buf bytes.Buffer
+	header := []string{"ID", "Timestamp", "Action", "Resource", "ResourceID", "UserID", "Username", "IPAddress", "Status", "Error", "Source"}
+	if err := export.WriteCSV(&buf, header, rows); err != nil {
+		return nil, err
+	}
 	return buf.Bytes(), nil
-}
-
-// csvCell escapes a value for CSV and neutralizes CSV formula injection:
-// values that start with =, +, -, @, tab or CR would be interpreted as
-// formulas by Excel/Sheets when an admin opens an export containing
-// attacker-influenced text (OWASP guidance).
-func csvCell(s string) string {
-	switch {
-	case s == "":
-		return s
-	case s[0] == '=', s[0] == '+', s[0] == '-', s[0] == '@', s[0] == '\t', s[0] == '\r':
-		s = "'" + s
-	}
-	if strings.ContainsAny(s, ",\"\n") {
-		return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
-	}
-	return s
 }

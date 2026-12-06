@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/martinsuchenak/rackd/internal/auth"
@@ -73,8 +75,8 @@ func (s *UserService) Create(ctx context.Context, req *model.CreateUserRequest) 
 	}
 
 	var errs ValidationErrors
-	if req.Username == "" {
-		errs = append(errs, ValidationError{Field: "username", Message: "Username is required"})
+	if msg := usernameProblem(req.Username); msg != "" {
+		errs = append(errs, ValidationError{Field: "username", Message: msg})
 	}
 	if len(req.Password) < 8 {
 		errs = append(errs, ValidationError{Field: "password", Message: "Password must be at least 8 characters"})
@@ -195,6 +197,9 @@ func (s *UserService) Update(ctx context.Context, id string, req *model.UpdateUs
 	}
 
 	if req.Username != "" && req.Username != user.Username {
+		if msg := usernameProblem(req.Username); msg != "" {
+			return nil, ValidationErrors{{Field: "username", Message: msg}}
+		}
 		if existing, _ := s.store.GetUserByUsername(ctx, req.Username); existing != nil && existing.ID != id {
 			return nil, ValidationErrors{{Field: "username", Message: "Username already exists"}}
 		}
@@ -466,4 +471,24 @@ func (s *UserService) endAccess(ctx context.Context, userID string) {
 func (s *UserService) isAdmin(ctx context.Context) bool {
 	admin, _ := s.guard.callerIsAdmin(ctx)
 	return admin
+}
+
+// usernameProblem returns why name can't be a username, or "" if it can. A
+// username is shown in the UI and written into audit logs and their exports,
+// so it may not hold control characters (a CR could start a new CSV row),
+// line or paragraph separators, or invisible formatting characters such as
+// bidirectional overrides that make it display as another name.
+func usernameProblem(name string) string {
+	if name == "" {
+		return "Username is required"
+	}
+	if strings.TrimSpace(name) != name {
+		return "Username may not start or end with whitespace"
+	}
+	for _, r := range name {
+		if unicode.IsControl(r) || unicode.In(r, unicode.Zl, unicode.Zp, unicode.Cf) {
+			return "Username may not contain control or formatting characters"
+		}
+	}
+	return ""
 }

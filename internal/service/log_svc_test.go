@@ -1,10 +1,14 @@
 package service
 
 import (
+	"bytes"
+	"encoding/csv"
 	"io"
+	"strings"
 	"testing"
 
 	appLog "github.com/martinsuchenak/rackd/internal/log"
+	"github.com/martinsuchenak/rackd/pkg/model"
 )
 
 func TestLogService_ListGetAndExport(t *testing.T) {
@@ -41,5 +45,19 @@ func TestLogService_ListGetAndExport(t *testing.T) {
 	}
 	if len(data) == 0 {
 		t.Fatal("expected CSV export data")
+	}
+}
+
+func TestLogExportCSVKeepsBreaksInsideCells(t *testing.T) {
+	data, err := exportLogEntriesCSV([]model.LogEntry{{ID: "1", Message: "boom\r=1+1", Source: "@x"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := csv.NewReader(bytes.NewReader(data)).ReadAll()
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("rows = %d, %v; want header and one entry:\n%s", len(rows), err, data)
+	}
+	if rows[1][3] != "'@x" || !strings.HasPrefix(rows[1][4], "boom") {
+		t.Errorf("row = %q", rows[1])
 	}
 }
