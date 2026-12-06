@@ -97,6 +97,9 @@ func (s *NetworkService) GetDevices(ctx context.Context, networkID string) ([]mo
 	if err := requirePermission(ctx, s.store, "networks", "read"); err != nil {
 		return nil, err
 	}
+	if err := requireDeviceList(ctx, s.store); err != nil {
+		return nil, err
+	}
 
 	// Verify network exists before listing devices
 	if _, err := s.store.GetNetwork(ctx, networkID); err != nil {

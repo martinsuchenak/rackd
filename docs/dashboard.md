@@ -240,6 +240,8 @@ curl -H "Authorization: Bearer $RACKD_TOKEN" http://localhost:8080/api/v1/dashbo
 
 Both dashboard endpoints require `dashboard:read`.
 
+The statistics endpoint lists records only to callers who could list them directly: the stale device list needs `devices:list`, the network utilization list `networks:list`, and recent discoveries `discovery:list`. Without them the lists are empty; the counts are always returned.
+
 ### Default Role Assignments
 
 All roles (admin, operator, viewer) have `dashboard:read`.

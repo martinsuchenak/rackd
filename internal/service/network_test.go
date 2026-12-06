@@ -30,6 +30,7 @@ func TestNetworkService_CRUDDevicesAndUtilizationPaths(t *testing.T) {
 	store.setPermission("user-1", "networks", "update", true)
 	store.setPermission("user-1", "networks", "delete", true)
 	store.networks = []model.Network{{ID: "net-1", Name: "prod-net", Subnet: "10.0.0.0/24"}}
+	store.setPermission("user-1", "devices", "list", true) // GetDevices returns device records
 	store.networkDevices["net-1"] = []model.Device{{ID: "dev-1", Name: "router"}}
 	store.networkUtilization = &model.NetworkUtilization{NetworkID: "net-1"}
 	svc := NewNetworkService(store)

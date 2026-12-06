@@ -14,6 +14,17 @@ Users are assigned roles, and roles grant permissions. A user's effective permis
 
 Each permission has a name, such as `device:list`, and a resource and action, such as `devices` and `list`. Checks, API key scopes and OAuth scopes use the resource and action: `devices:list`. The tables below list both.
 
+### Records reached through another resource
+
+A route that returns devices through another resource needs `devices:list` as well as its own permission, so a custom role without device access can't read the inventory through a parent:
+
+- `GET /networks/{id}/devices`, `GET /datacenters/{id}/devices`, `GET /devices/{id}/related`, `GET /devices/{id}/relationships`, `GET /relationships` and `GET /devices/{id}/conflicts` are refused without it.
+- Conflicts omit the devices' names and IDs without `devices:list`, and an overlapping-subnet conflict omits its networks and subnets without `networks:list`.
+- A pool heatmap shows a used address without the device holding it unless the caller has `devices:list`.
+- The dashboard keeps its counts for `dashboard:read`, but its stale device list, network utilization list and recent discoveries are empty without `devices:list`, `networks:list` and `discovery:list` respectively.
+
+The built-in roles hold all of these, so this only affects custom roles.
+
 ## Default Roles
 
 Rackd includes three built-in system roles. They can't be deleted and their permissions can't be changed:

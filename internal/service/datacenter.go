@@ -84,6 +84,9 @@ func (s *DatacenterService) GetDevices(ctx context.Context, datacenterID string)
 	if err := requirePermission(ctx, s.store, "datacenters", "read"); err != nil {
 		return nil, err
 	}
+	if err := requireDeviceList(ctx, s.store); err != nil {
+		return nil, err
+	}
 
 	// Verify datacenter exists before listing devices
 	if _, err := s.store.GetDatacenter(ctx, datacenterID); err != nil {

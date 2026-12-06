@@ -19,6 +19,13 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
 - Bulk device and network requests stop reading at the 100-item limit, and
   an MCP JSON-RPC batch may hold at most 32 calls. Either could be used,
   with any API key, to make one 1 MiB request use hundreds of megabytes.
+- Devices reached through another resource need `devices:list`. A custom
+  role without device access could read full device records through a
+  network's or datacenter's device list, a device's relationships, related
+  devices or conflicts, and device IDs through a pool heatmap. Those routes
+  now refuse it or leave the device out, and the dashboard empties its stale
+  device, network and discovery lists unless the caller can list those
+  records directly, keeping the counts. The built-in roles are unaffected.
 
 ## [0.8.0] - 2026-12-05
 

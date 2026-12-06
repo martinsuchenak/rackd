@@ -20,6 +20,9 @@ func (s *RelationshipService) ListAll(ctx context.Context) ([]model.DeviceRelati
 	if err := requirePermission(ctx, s.store, "relationships", "list"); err != nil {
 		return nil, err
 	}
+	if err := requireDeviceList(ctx, s.store); err != nil {
+		return nil, err
+	}
 	return s.store.ListAllRelationships(ctx)
 }
 
@@ -53,6 +56,9 @@ func (s *RelationshipService) Get(ctx context.Context, deviceID string) ([]model
 	if err := requirePermission(ctx, s.store, "relationships", "read"); err != nil {
 		return nil, err
 	}
+	if err := requireDeviceList(ctx, s.store); err != nil {
+		return nil, err
+	}
 
 	if deviceID == "" {
 		return nil, ValidationErrors{{Field: "device_id", Message: "Device ID is required"}}
@@ -63,6 +69,9 @@ func (s *RelationshipService) Get(ctx context.Context, deviceID string) ([]model
 
 func (s *RelationshipService) GetRelated(ctx context.Context, deviceID, relationshipType string) ([]model.Device, error) {
 	if err := requirePermission(ctx, s.store, "relationships", "read"); err != nil {
+		return nil, err
+	}
+	if err := requireDeviceList(ctx, s.store); err != nil {
 		return nil, err
 	}
 
