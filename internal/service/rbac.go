@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	rbac "github.com/martinsuchenak/go-rbac"
@@ -67,6 +68,28 @@ func requirePermission(ctx context.Context, store permissionStore, resource, act
 	}
 
 	return nil
+}
+
+// callerHolds reports whether the caller in ctx holds resource:action. Unlike
+// requirePermission, a refusal is a false result rather than an error: it is
+// for trimming a response down to what the caller may see.
+func callerHolds(ctx context.Context, store permissionStore, resource, action string) (bool, error) {
+	err := requirePermission(ctx, store, resource, action)
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, ErrForbidden), errors.Is(err, ErrUnauthenticated):
+		return false, nil
+	}
+	return false, err
+}
+
+// requireDeviceList is the check for any route that returns device records or
+// identifiers through another resource (a network's devices, a device's
+// relationships): it needs the same permission as listing devices directly, so
+// a role without device access can't walk the inventory through a parent.
+func requireDeviceList(ctx context.Context, store permissionStore) error {
+	return requirePermission(ctx, store, "devices", "list")
 }
 
 // Authorize returns nil if the caller in ctx holds resource:action, and

@@ -33,8 +33,7 @@ func (s *ConflictService) List(ctx context.Context, filter *model.ConflictFilter
 	if err != nil {
 		return nil, err
 	}
-
-	return conflicts, nil
+	return s.redact(ctx, conflicts)
 }
 
 // Get returns a single conflict by ID
@@ -47,8 +46,11 @@ func (s *ConflictService) Get(ctx context.Context, id string) (*model.Conflict, 
 	if err != nil {
 		return nil, ErrNotFound
 	}
-
-	return conflict, nil
+	redacted, err := s.redact(ctx, []model.Conflict{*conflict})
+	if err != nil {
+		return nil, err
+	}
+	return &redacted[0], nil
 }
 
 // Resolve resolves a conflict by updating its status and recording who resolved it
@@ -169,7 +171,11 @@ func (s *ConflictService) DetectDuplicateIPs(ctx context.Context) ([]model.Confl
 	}
 
 	// The recorded conflicts, with their IDs, rather than the scan's rows.
-	return s.store.ListConflicts(ctx, &model.ConflictFilter{Type: model.ConflictTypeDuplicateIP, Status: model.ConflictStatusActive})
+	recorded, err := s.store.ListConflicts(ctx, &model.ConflictFilter{Type: model.ConflictTypeDuplicateIP, Status: model.ConflictStatusActive})
+	if err != nil {
+		return nil, err
+	}
+	return s.redact(ctx, recorded)
 }
 
 // DetectOverlappingSubnets scans for and creates conflict records for overlapping subnets
@@ -207,8 +213,7 @@ func (s *ConflictService) DetectOverlappingSubnets(ctx context.Context) ([]model
 		}
 		publishEvent(model.EventTypeConflictDetected, conflict)
 	}
-
-	return conflicts, nil
+	return s.redact(ctx, conflicts)
 }
 
 // networkPairKey identifies a set of networks regardless of order.
@@ -223,8 +228,43 @@ func (s *ConflictService) GetConflictsByDevice(ctx context.Context, deviceID str
 	if err := requirePermission(ctx, s.store, "conflicts", "read"); err != nil {
 		return nil, err
 	}
+	if err := requireDeviceList(ctx, s.store); err != nil {
+		return nil, err
+	}
 
-	return s.store.GetConflictsByDeviceID(ctx, deviceID)
+	conflicts, err := s.store.GetConflictsByDeviceID(ctx, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	return s.redact(ctx, conflicts)
+}
+
+// redact strips from conflicts the inventory records the caller can't list
+// directly: a duplicate-IP conflict names the devices sharing the address,
+// and an overlap names the networks and their subnets. The conflict itself,
+// its type, status and address, stays. It edits conflicts in place.
+func (s *ConflictService) redact(ctx context.Context, conflicts []model.Conflict) ([]model.Conflict, error) {
+	devices, err := callerHolds(ctx, s.store, "devices", "list")
+	if err != nil {
+		return nil, err
+	}
+	networks, err := callerHolds(ctx, s.store, "networks", "list")
+	if err != nil {
+		return nil, err
+	}
+	for i := range conflicts {
+		c := &conflicts[i]
+		if !devices {
+			c.DeviceIDs, c.DeviceNames = nil, nil
+		}
+		if !networks {
+			c.NetworkIDs, c.NetworkNames, c.Subnets = nil, nil, nil
+			if c.Type == model.ConflictTypeOverlappingSubnet {
+				c.Description = "Two network subnets overlap"
+			}
+		}
+	}
+	return conflicts, nil
 }
 
 // Delete removes a conflict (requires conflict:delete permission)

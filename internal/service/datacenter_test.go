@@ -30,6 +30,7 @@ func TestDatacenterService_CRUDAndGetDevicesPaths(t *testing.T) {
 	store.setPermission("user-1", "datacenters", "update", true)
 	store.setPermission("user-1", "datacenters", "delete", true)
 	store.datacenters = []model.Datacenter{{ID: "dc-1", Name: "perth"}}
+	store.setPermission("user-1", "devices", "list", true) // GetDevices returns device records
 	store.datacenterDevices["dc-1"] = []model.Device{{ID: "dev-1", Name: "router"}}
 	svc := NewDatacenterService(store)
 

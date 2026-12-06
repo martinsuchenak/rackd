@@ -155,5 +155,16 @@ func (s *PoolService) GetHeatmap(ctx context.Context, poolID string) ([]storage.
 		}
 		return nil, err
 	}
+	// A used address names the device holding it; without device access the
+	// caller sees only that it is used.
+	devices, err := callerHolds(ctx, s.store, "devices", "list")
+	if err != nil {
+		return nil, err
+	}
+	if !devices {
+		for i := range heatmap {
+			heatmap[i].DeviceID = ""
+		}
+	}
 	return heatmap, nil
 }
