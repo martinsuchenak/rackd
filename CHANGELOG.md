@@ -9,6 +9,12 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-07
+
+Security fixes from a penetration test of v0.8.0, and an offline command to
+restore admin access. Upgrading is recommended; no configuration changes are
+needed.
+
 ### Added
 
 - `rackd user grant-admin --username <name>` makes a user an active admin
@@ -1090,7 +1096,8 @@ command.
 
 - Resolved all golangci-lint findings.
 
-[Unreleased]: https://github.com/martinsuchenak/rackd/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/martinsuchenak/rackd/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/martinsuchenak/rackd/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/martinsuchenak/rackd/compare/v0.7.3...v0.8.0
 [0.7.3]: https://github.com/martinsuchenak/rackd/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/martinsuchenak/rackd/compare/v0.7.1...v0.7.2
