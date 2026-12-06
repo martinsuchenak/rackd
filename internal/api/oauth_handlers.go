@@ -269,6 +269,9 @@ func (h *Handler) oauthToken(w http.ResponseWriter, r *http.Request) {
 			h.writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "PKCE verification failed")
 		case errors.Is(err, service.ErrOAuthInvalidClientSecret):
 			h.writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "Invalid client secret")
+		case errors.Is(err, service.ErrOAuthInvalidScope):
+			// RFC 6749 section 5.2: a scope beyond what was granted.
+			h.writeOAuthError(w, http.StatusBadRequest, "invalid_scope", err.Error())
 		case isOAuthGrantError(err):
 			h.writeOAuthError(w, http.StatusBadRequest, "invalid_grant", err.Error())
 		default:

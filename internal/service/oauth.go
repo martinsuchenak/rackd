@@ -525,7 +525,15 @@ func (s *OAuthService) RefreshAccessToken(ctx context.Context, req *model.OAuthT
 		// Requested scope must be a subset of the refresh token's scope
 		requestedScopes := auth.ParseScopes(req.Scope)
 		allowedScopes := auth.ParseScopes(refreshToken.Scope)
-		effectiveScopes := auth.IntersectScopes(requestedScopes, allowedScopes)
+		effectiveScopes := requestedScopes
+		if !slices.Contains(allowedScopes, "*") {
+			effectiveScopes = auth.IntersectScopes(requestedScopes, allowedScopes)
+		}
+		// A request that matches none of the token's scopes is refused, not
+		// read as "no restriction".
+		if len(effectiveScopes) == 0 {
+			return nil, ErrOAuthInvalidScope
+		}
 		scope = auth.JoinScopes(effectiveScopes)
 	}
 	// Re-clamp the effective scope on every refresh: to the advertised
@@ -534,12 +542,14 @@ func (s *OAuthService) RefreshAccessToken(ctx context.Context, req *model.OAuthT
 	// client) lose the excess scopes at the next refresh.
 	{
 		effectiveScopes := auth.ParseScopes(scope)
-		if slices.Contains(effectiveScopes, "*") {
-			effectiveScopes = nil
-		}
 		catalog, err := s.scopeCatalog(ctx)
 		if err != nil {
 			return nil, err
+		}
+		// A legacy "*" token keeps the whole catalog; the user clamp below
+		// still limits it to what the user holds.
+		if slices.Contains(effectiveScopes, "*") {
+			effectiveScopes = catalog
 		}
 		effectiveScopes = auth.IntersectScopes(effectiveScopes, catalog)
 		userScopes, err := s.userScopeSet(ctx, refreshToken.UserID)

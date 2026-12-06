@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -517,3 +518,78 @@ func TestConfidentialClientSecretRequired(t *testing.T) {
 func (m *mockOAuthStorage) RecordAudit(context.Context, string, string, string, any) {}
 
 func (m *mockOAuthStorage) RecordAuditFailure(context.Context, string, string, string, any, string) {}
+
+// A refresh may narrow its token's scope but never widen it: a requested
+// scope that matches none of the token's scopes is refused, rather than read
+// as "no restriction" and granting everything the user holds.
+func TestRefreshTokenScopeNeverWidens(t *testing.T) {
+	ctx := context.Background()
+	newToken := func(t *testing.T, store *mockOAuthStorage, scope string) string {
+		t.Helper()
+		plain, hash, err := auth.GenerateOAuthToken()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.CreateOAuthToken(ctx, &model.OAuthToken{
+			TokenType: "refresh", TokenHash: hash, ClientID: "client1", UserID: "user1",
+			Scope: scope, ExpiresAt: time.Now().Add(time.Hour),
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return plain
+	}
+	setup := func() (*mockOAuthStorage, *OAuthService) {
+		store := newMockOAuthStorage()
+		_ = store.CreateUser(ctx, &model.User{ID: "user1", Username: "test", PasswordHash: "hash", IsActive: true})
+		store.userPerms["user1"] = []string{"devices:read", "devices:list", "networks:read", "users:delete"}
+		_ = store.CreateOAuthClient(ctx, &model.OAuthClient{ID: "client1", Name: "c", RedirectURIs: []string{"http://localhost/cb"}})
+		return store, NewOAuthService(store, nil, "http://localhost")
+	}
+
+	for _, requested := range []string{"*", "users:delete", "x:y", "users:delete networks:read"} {
+		t.Run("refused "+requested, func(t *testing.T) {
+			store, svc := setup()
+			_, err := svc.RefreshAccessToken(ctx, &model.OAuthTokenRequest{
+				GrantType: "refresh_token", RefreshToken: newToken(t, store, "devices:read"),
+				ClientID: "client1", Scope: requested,
+			})
+			if !errors.Is(err, ErrOAuthInvalidScope) {
+				t.Fatalf("refresh with scope %q = %v; want ErrOAuthInvalidScope", requested, err)
+			}
+		})
+	}
+
+	for requested, want := range map[string]string{
+		"":                          "devices:read devices:list",
+		"devices:list":              "devices:list",
+		"devices:list users:delete": "devices:list",
+	} {
+		t.Run("narrows "+requested, func(t *testing.T) {
+			store, svc := setup()
+			resp, err := svc.RefreshAccessToken(ctx, &model.OAuthTokenRequest{
+				GrantType: "refresh_token", RefreshToken: newToken(t, store, "devices:read devices:list"),
+				ClientID: "client1", Scope: requested,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.Scope != want {
+				t.Errorf("refresh with scope %q granted %q; want %q", requested, resp.Scope, want)
+			}
+		})
+	}
+
+	// A legacy "*" token still collapses to what the user holds.
+	t.Run("legacy wildcard", func(t *testing.T) {
+		store, svc := setup()
+		resp, err := svc.RefreshAccessToken(ctx, &model.OAuthTokenRequest{
+			GrantType: "refresh_token", RefreshToken: newToken(t, store, "*"), ClientID: "client1",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := auth.ParseScopes(resp.Scope); len(got) != 4 {
+			t.Errorf("legacy wildcard refresh granted %q; want the user's 4 permissions", resp.Scope)
+		}
+	})
+}
