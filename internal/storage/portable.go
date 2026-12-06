@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"github.com/martinsuchenak/xdal/pkg/xdal"
 )
@@ -108,7 +109,25 @@ func execBuilt(ctx context.Context, c dbConn, b interface {
 
 // likeLower returns a condition matching column against a LIKE pattern
 // without regard to case. SQLite's and MySQL's LIKE already ignore case;
-// PostgreSQL's doesn't, so both sides are lower-cased everywhere.
+// PostgreSQL's doesn't, so both sides are lower-cased everywhere. Build the
+// pattern with likeContains or escapeLike, which escape with likeEscape.
 func likeLower(column string) string {
-	return "LOWER(" + column + ") LIKE LOWER(?)"
+	return "LOWER(" + column + ") LIKE LOWER(?) ESCAPE '" + likeEscape + "'"
+}
+
+// likeEscape is the LIKE escape character. SQLite has none by default and
+// PostgreSQL and MySQL use a backslash, which the two spell differently in a
+// string literal, so the queries name one that reads the same everywhere.
+const likeEscape = "!"
+
+// escapeLike makes s match literally in a LIKE pattern that declares
+// ESCAPE likeEscape. PostgreSQL refuses a NUL in text, so NULs are dropped.
+func escapeLike(s string) string {
+	s = strings.ReplaceAll(s, "\x00", "")
+	return strings.NewReplacer(likeEscape, likeEscape+likeEscape, "%", likeEscape+"%", "_", likeEscape+"_").Replace(s)
+}
+
+// likeContains is a LIKE pattern matching values that contain s.
+func likeContains(s string) string {
+	return "%" + escapeLike(s) + "%"
 }

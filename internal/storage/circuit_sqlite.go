@@ -196,7 +196,7 @@ func (s *SQLiteStorage) ListCircuits(ctx context.Context, filter *model.CircuitF
 		if len(filter.Tags) > 0 {
 			for _, tag := range filter.Tags {
 				conditions = append(conditions, likeLower("tags"))
-				args = append(args, "%\""+tag+"\"%")
+				args = append(args, likeContains(`"`+tag+`"`))
 			}
 		}
 	}

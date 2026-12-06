@@ -20,20 +20,12 @@ func (s *SQLiteStorage) textMatch(table, alias, query string, columns ...string)
 		fts := table + "_fts"
 		return "INNER JOIN " + fts + " fts ON " + alias + ".id = fts.id", fts + " MATCH ?", []any{escapeFTSQuery(query)}
 	}
-	// PostgreSQL refuses a NUL in text.
-	query = strings.ReplaceAll(query, "\x00", "")
-	pattern := "%" + escapeLike(strings.ToLower(query)) + "%"
+	pattern := likeContains(query)
 	conds := make([]string, len(columns))
 	args = make([]any, len(columns))
 	for i, c := range columns {
-		conds[i] = "LOWER(" + alias + "." + c + ") LIKE ?"
+		conds[i] = likeLower(alias + "." + c)
 		args[i] = pattern
 	}
 	return "", "(" + strings.Join(conds, " OR ") + ")", args
-}
-
-// escapeLike makes s match literally in a LIKE pattern on PostgreSQL and
-// MySQL, whose LIKE escape character is a backslash by default.
-func escapeLike(s string) string {
-	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }

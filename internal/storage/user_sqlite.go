@@ -150,12 +150,12 @@ func (s *SQLiteStorage) ListUsers(ctx context.Context, filter *model.UserFilter)
 
 	if filter != nil && filter.Username != "" {
 		query += " AND " + likeLower("username")
-		args = append(args, "%"+filter.Username+"%")
+		args = append(args, likeContains(filter.Username))
 	}
 
 	if filter != nil && filter.Email != "" {
 		query += " AND " + likeLower("email")
-		args = append(args, "%"+filter.Email+"%")
+		args = append(args, likeContains(filter.Email))
 	}
 
 	if filter != nil && filter.IsActive != nil {

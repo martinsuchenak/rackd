@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/netip"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -460,21 +461,32 @@ func (s *SQLiteStorage) GetConflictsByDeviceID(ctx context.Context, deviceID str
 		return nil, ErrInvalidID
 	}
 
-	// Use JSON extraction to find conflicts containing this device ID
+	// LIKE narrows the rows on every backend; the exact match is checked on
+	// the decoded list, so an ID that is part of another doesn't match.
 	rows, err := s.q.QueryContext(ctx, `
 		SELECT id, type, status, description, ip_address, device_ids, device_names,
 		       network_ids, network_names, subnets, detected_at, resolved_at, resolved_by, notes
 		FROM conflicts
 		WHERE type = 'duplicate_ip'
-		AND (device_ids LIKE '%' || ? || '%' OR device_ids LIKE '%,' || ? || '%')
+		AND device_ids LIKE ? ESCAPE '`+likeEscape+`'
 		ORDER BY detected_at DESC
-	`, deviceID, deviceID)
+	`, likeContains(deviceID))
 	if err != nil {
 		return nil, fmt.Errorf("failed to get conflicts by device: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
-	return scanConflicts(ctx, rows)
+	conflicts, err := scanConflicts(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
+	matching := conflicts[:0]
+	for _, c := range conflicts {
+		if slices.Contains(c.DeviceIDs, deviceID) {
+			matching = append(matching, c)
+		}
+	}
+	return matching, nil
 }
 
 // GetConflictsByIP returns all conflicts for a specific IP address

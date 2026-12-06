@@ -111,7 +111,7 @@ func (s *SQLiteStorage) ListAPIKeys(ctx context.Context, filter *model.APIKeyFil
 	if filter != nil {
 		if filter.Name != "" {
 			conditions = append(conditions, likeLower("name"))
-			args = append(args, "%"+filter.Name+"%")
+			args = append(args, likeContains(filter.Name))
 		}
 		if filter.UserID != "" {
 			conditions = append(conditions, "user_id = ?")

@@ -22,7 +22,7 @@ func (s *SQLiteStorage) ListNetworks(ctx context.Context, filter *model.NetworkF
 	if filter != nil {
 		if filter.Name != "" {
 			conditions = append(conditions, likeLower("name"))
-			args = append(args, "%"+filter.Name+"%")
+			args = append(args, likeContains(filter.Name))
 		}
 		if filter.DatacenterID != "" {
 			conditions = append(conditions, "datacenter_id = ?")
