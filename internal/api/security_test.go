@@ -767,6 +767,8 @@ func TestSessionOfADeactivatedUserIsRejected(t *testing.T) {
 	}
 
 	// Deactivate directly in storage, as a race with the purge would leave it.
+	// Another admin stays, as storage requires.
+	ts.createAdminUser(t, "spare-admin", "securepassword123")
 	user, err := ts.store.GetUser(context.Background(), userID)
 	if err != nil {
 		t.Fatal(err)
@@ -811,6 +813,7 @@ func TestConsentRejectsADeactivatedUsersSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ts.createAdminUser(t, "spare-admin", "securepassword123") // storage keeps an active admin
 	user, _ := ts.store.GetUser(context.Background(), userID)
 	user.IsActive = false
 	if err := ts.store.UpdateUser(context.Background(), user); err != nil {

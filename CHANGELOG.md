@@ -33,6 +33,10 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
   characters, or leading and trailing spaces; existing usernames are kept
   until they are changed. All CSV exports now share one formula guard, which
   also covers values starting with a line break.
+- The last active admin can no longer be removed by concurrent requests. Two
+  admins demoting, deactivating or deleting each other at the same time could
+  both pass the last-admin check and leave no admin. The check now runs in
+  the same transaction as the change, serialized on every backend.
 
 ## [0.8.0] - 2026-12-05
 

@@ -318,7 +318,7 @@ A user who isn't an admin can be given `users:*` or `roles:*` permissions, for e
 
 Admins, meaning holders of the admin role, are exempt. The `is_admin` flag on a user shows whether they hold the admin role; setting it through the API or CLI grants or removes the role.
 
-Rackd refuses to deactivate, delete or demote the last active admin (`409 LAST_ADMIN`). A refusal under these rules is a `403 FORBIDDEN` whose message says what was missing.
+Rackd refuses to deactivate, delete or demote the last active admin (`409 LAST_ADMIN`). The check and the change are one database transaction, so concurrent changes, such as two admins demoting each other, can never both succeed. A refusal under these rules is a `403 FORBIDDEN` whose message says what was missing.
 
 ## Managing Roles
 

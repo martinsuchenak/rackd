@@ -221,24 +221,24 @@ func (s *SQLiteStorage) UpdateUser(ctx context.Context, user *model.User) error 
 	query := `UPDATE users SET username = ?, email = ?, full_name = ?, password_hash = ?, is_active = ?, updated_at = ? 
 	          WHERE id = ?`
 
-	result, err := s.q.ExecContext(ctx, query,
-		user.Username, user.Email, user.FullName, user.PasswordHash, user.IsActive,
-		user.UpdatedAt, user.ID,
-	)
-	if err != nil {
-		return fmt.Errorf("failed to update user: %w", err)
-	}
-
-	rows, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("failed to get rows affected: %w", err)
-	}
-
-	if rows == 0 {
-		return ErrUserNotFound
-	}
-
-	return nil
+	// Deactivating may remove the last admin.
+	return s.keepingAnAdmin(ctx, func(tx dbConn) error {
+		result, err := tx.ExecContext(ctx, query,
+			user.Username, user.Email, user.FullName, user.PasswordHash, user.IsActive,
+			user.UpdatedAt, user.ID,
+		)
+		if err != nil {
+			return fmt.Errorf("failed to update user: %w", err)
+		}
+		rows, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("failed to get rows affected: %w", err)
+		}
+		if rows == 0 {
+			return ErrUserNotFound
+		}
+		return nil
+	})
 }
 
 func (s *SQLiteStorage) DeleteUser(ctx context.Context, id string) error {
@@ -246,21 +246,18 @@ func (s *SQLiteStorage) DeleteUser(ctx context.Context, id string) error {
 		return ErrInvalidID
 	}
 
-	var exists bool
-	err := s.q.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE id = ?)`, id).Scan(&exists)
-	if err != nil {
-		return fmt.Errorf("failed to check user existence: %w", err)
-	}
-	if !exists {
-		return ErrUserNotFound
-	}
-
-	_, err = s.q.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, id)
-	if err != nil {
-		return fmt.Errorf("failed to delete user: %w", err)
-	}
-
-	return nil
+	return s.keepingAnAdmin(ctx, func(tx dbConn) error {
+		result, err := tx.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, id)
+		if err != nil {
+			return fmt.Errorf("failed to delete user: %w", err)
+		}
+		if n, err := result.RowsAffected(); err != nil {
+			return fmt.Errorf("failed to get rows affected: %w", err)
+		} else if n == 0 {
+			return ErrUserNotFound
+		}
+		return nil
+	})
 }
 
 func (s *SQLiteStorage) UpdateUserLastLogin(ctx context.Context, id string, lastLogin time.Time) error {
