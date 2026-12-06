@@ -26,6 +26,13 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
   now refuse it or leave the device out, and the dashboard empties its stale
   device, network and discovery lists unless the caller can list those
   records directly, keeping the counts. The built-in roles are unaffected.
+- Audit log CSV exports are written with a standard CSV writer. A username
+  holding a carriage return was left unquoted, so a spreadsheet split the row
+  and could run a formula placed after it. Usernames may no longer contain
+  control characters, line or paragraph separators, invisible formatting
+  characters, or leading and trailing spaces; existing usernames are kept
+  until they are changed. All CSV exports now share one formula guard, which
+  also covers values starting with a line break.
 
 ## [0.8.0] - 2026-12-05
 

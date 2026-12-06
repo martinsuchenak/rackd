@@ -268,3 +268,14 @@ func TestExportCSVNeutralizesFormulaIDs(t *testing.T) {
 		}
 	}
 }
+
+func TestSafeCellLeadingBreaks(t *testing.T) {
+	for in, want := range map[string]string{
+		"\n=1": "'\n=1", "\r=1": "'\r=1", " =1": "' =1", " @x": "' @x",
+		"-1": "'-1", "plain": "plain", "a=b": "a=b", "": "",
+	} {
+		if got := SafeCell(in); got != want {
+			t.Errorf("SafeCell(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

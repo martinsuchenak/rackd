@@ -87,3 +87,34 @@ func TestUserService_ChangePasswordInvalidatesSessions(t *testing.T) {
 		t.Fatalf("expected stored password hash to match new password: %v", verifyErr)
 	}
 }
+
+// A username ends up in audit logs and their CSV export, so it may not hold
+// characters that break a row or disguise the name (Strix vuln-0001).
+func TestUsernameRejectsControlAndFormattingCharacters(t *testing.T) {
+	for _, name := range []string{
+		"", " alice", "alice ", "lowpriv1\r=cmd|' /C calc'!A0", "a\nb", "a\tb", "a\x00b", "a\x7fb",
+		"a\u0085b", "a\u2028b", "a\u2029b", "admin\u202enimda", "a\u200bb",
+	} {
+		if usernameProblem(name) == "" {
+			t.Errorf("username %q accepted", name)
+		}
+	}
+	for _, name := range []string{"alice", "alice.smith", "j-doe_2", "Zoë", "user@example.com", "two words"} {
+		if msg := usernameProblem(name); msg != "" {
+			t.Errorf("username %q refused: %s", name, msg)
+		}
+	}
+
+	store := newServiceTestStorage()
+	store.users["user-1"] = &model.User{ID: "user-1", Username: "alice", Email: "alice@example.com", IsActive: true}
+	svc := &UserService{store: store}
+	_, err := svc.Update(userContext("user-1"), "user-1", &model.UpdateUserRequest{Username: "alice\r=1+1"})
+	if !errors.Is(err, ErrValidation) || store.updatedUser != nil {
+		t.Fatalf("self rename to a CR username: %v (saved: %v); want a validation error", err, store.updatedUser != nil)
+	}
+	store.setPermission("user-1", "users", "create", true)
+	_, err = svc.Create(userContext("user-1"), &model.CreateUserRequest{Username: "bob\u2028=1", Email: "b@example.com", Password: "password123"})
+	if !errors.Is(err, ErrValidation) {
+		t.Fatalf("create with a line separator: %v; want a validation error", err)
+	}
+}
