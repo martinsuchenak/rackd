@@ -10,18 +10,25 @@ import (
 
 func TestCheckScannable(t *testing.T) {
 	for subnet, ok := range map[string]bool{
-		"10.0.0.0/24":        true,
-		"192.168.1.0/24":     true,
-		"203.0.113.0/24":     true,
-		"2001:db8::/120":     true,
-		"127.0.0.0/24":       false,
-		"169.254.169.254/32": false, // cloud metadata
-		"169.254.0.0/16":     false,
-		"0.0.0.0/24":         false,
-		"224.0.0.0/24":       false,
-		"::1/128":            false,
-		"fe80::/120":         false,
-		"::ffff:7f00:0/120":  false, // 127.0.0.0 mapped into IPv6
+		"10.0.0.0/24":            true,
+		"192.168.1.0/24":         true,
+		"203.0.113.0/24":         true,
+		"2001:db8::/120":         true,
+		"127.0.0.0/24":           false,
+		"169.254.169.254/32":     false, // cloud metadata
+		"169.254.0.0/16":         false,
+		"0.0.0.0/24":             false,
+		"224.0.0.0/24":           false,
+		"::1/128":                false,
+		"fe80::/120":             false,
+		"::ffff:7f00:0/120":      false, // 127.0.0.0 mapped into IPv6
+		"64:ff9b::7f00:0/120":    false, // 127.0.0.0 through NAT64
+		"64:ff9b::a9fe:a9fe/128": false, // cloud metadata through NAT64
+		"64:ff9b:1::/120":        false, // local-use NAT64
+		"2002:7f00:1::/48":       false, // 6to4 for 127.0.0.1
+		"2001:0:4136:e378::/64":  false, // Teredo
+		"2001:db8:1::/120":       true,  // documentation range, beside Teredo
+		"2003::/120":             true,  // beside 6to4
 	} {
 		err := checkScannable(subnet)
 		var notScannable *SubnetNotScannableError
