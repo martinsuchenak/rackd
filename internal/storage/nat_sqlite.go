@@ -174,7 +174,7 @@ func (s *SQLiteStorage) ListNATMappings(ctx context.Context, filter *model.NATFi
 		if len(filter.Tags) > 0 {
 			for _, tag := range filter.Tags {
 				conditions = append(conditions, likeLower("tags"))
-				args = append(args, "%\""+tag+"\"%")
+				args = append(args, likeContains(`"`+tag+`"`))
 			}
 		}
 	}

@@ -219,7 +219,7 @@ func (s *SQLiteStorage) ListRoles(ctx context.Context, filter *model.RoleFilter)
 
 	if filter != nil && filter.Name != "" {
 		query += " AND " + likeLower("name")
-		args = append(args, "%"+filter.Name+"%")
+		args = append(args, likeContains(filter.Name))
 	}
 
 	if filter != nil && filter.IsSystem != nil {

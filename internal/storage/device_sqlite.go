@@ -577,7 +577,7 @@ func (s *SQLiteStorage) SearchDevices(ctx context.Context, query string) ([]mode
 		return s.ListDevices(ctx, nil)
 	}
 	join, where, args := s.textMatch("devices", "d", query, "name", "hostname", "description", "make_model", "os", "location")
-	likePattern := "%" + strings.ReplaceAll(query, "\x00", "") + "%"
+	likePattern := likeContains(query)
 	args = append(args, likePattern, likePattern, likePattern)
 
 	// Use UNION to combine FTS results with tag/domain/address matches

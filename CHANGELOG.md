@@ -48,6 +48,15 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
   Each carries an IPv4 address inside, so a scan of one could reach loopback
   or link-local addresses the IPv4 check refuses.
 
+### Fixed
+
+- Name filters and searches treat `%` and `_` as the characters typed, on
+  every backend. A network, datacenter, user, role or API key filter of
+  `lab_` also matched `labx`, and `%` matched everything; tag filters and
+  device searches by tag, domain or address did the same. Conflicts for a
+  device are now those listing exactly its ID, not every conflict whose
+  device list contains it as text (`dev-1` also found `dev-10`'s).
+
 ## [0.8.0] - 2026-12-05
 
 Rackd now runs on PostgreSQL or MySQL 8 as well as SQLite. Existing SQLite

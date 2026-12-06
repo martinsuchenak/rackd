@@ -41,7 +41,7 @@ func (s *SQLiteStorage) ListDatacenters(ctx context.Context, filter *model.Datac
 
 	if filter != nil && filter.Name != "" {
 		query += " WHERE " + likeLower("name")
-		args = append(args, "%"+filter.Name+"%")
+		args = append(args, likeContains(filter.Name))
 	}
 
 	query += " ORDER BY name"
