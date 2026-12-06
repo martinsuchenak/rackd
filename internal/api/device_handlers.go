@@ -232,13 +232,8 @@ func toCustomFieldSlice(arr []any) []model.CustomFieldValueInput {
 }
 
 func (h *Handler) bulkCreateDevices(w http.ResponseWriter, r *http.Request) {
-	var devices []*model.Device
-	if err := json.NewDecoder(r.Body).Decode(&devices); err != nil {
-		h.invalidJSON(w)
-		return
-	}
-	if len(devices) > 100 {
-		h.badRequest(w, "Maximum 100 items allowed in bulk operations")
+	devices, ok := decodeBulk[*model.Device](h, w, r)
+	if !ok {
 		return
 	}
 	// The service validates each device's fields like a single create does.
@@ -263,13 +258,8 @@ func (h *Handler) bulkCreateDevices(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) bulkUpdateDevices(w http.ResponseWriter, r *http.Request) {
-	var devices []*model.Device
-	if err := json.NewDecoder(r.Body).Decode(&devices); err != nil {
-		h.invalidJSON(w)
-		return
-	}
-	if len(devices) > 100 {
-		h.badRequest(w, "Maximum 100 items allowed in bulk operations")
+	devices, ok := decodeBulk[*model.Device](h, w, r)
+	if !ok {
 		return
 	}
 	for i, device := range devices {

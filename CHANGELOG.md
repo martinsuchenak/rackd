@@ -16,6 +16,9 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
   string) was given every permission the consenting user held; it is now
   refused with `invalid_scope`. Revoke MCP OAuth tokens issued before this
   release if a client may have used this.
+- Bulk device and network requests stop reading at the 100-item limit, and
+  an MCP JSON-RPC batch may hold at most 32 calls. Either could be used,
+  with any API key, to make one 1 MiB request use hundreds of megabytes.
 
 ## [0.8.0] - 2026-12-05
 
