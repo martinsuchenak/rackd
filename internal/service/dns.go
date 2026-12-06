@@ -306,10 +306,11 @@ func (s *DNSService) TestProvider(ctx context.Context, id string) error {
 	}
 
 	if err := provider.HealthCheck(ctx); err != nil {
-		// The cause can carry the endpoint's own response, so only someone
-		// who can set the endpoint sees it; anyone else could use the test
-		// to read from wherever it points. Either way the handler answers
-		// 502 rather than a generic 500.
+		// The cause never quotes what the endpoint answered (the client
+		// logs that instead), but it still names the status, the address
+		// and why a connection failed, so only someone who can set the
+		// endpoint sees it. Either way the handler answers 502 rather than
+		// a generic 500.
 		log.Warn("DNS provider test failed", "provider_id", id, "error", err)
 		if requirePermission(ctx, s.store, "dns-provider", "update") != nil {
 			return fmt.Errorf("%w: the provider didn't answer as expected (someone who can edit it can see why)", ErrDNSProviderTestFailed)

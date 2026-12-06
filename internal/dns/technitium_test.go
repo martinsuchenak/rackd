@@ -53,6 +53,43 @@ func TestTechnitiumClientDoAPIHandlesMalformedAndErrorResponses(t *testing.T) {
 	})
 }
 
+// A failed call names the status and what kind of answer came back, but
+// never quotes it: the error reaches API and MCP callers, and the endpoint
+// can be any host the SSRF policy allows (found by a Strix run, which read
+// an internal service's error page through "Test Connection").
+func TestTechnitiumHTTPErrorDoesNotQuoteTheResponse(t *testing.T) {
+	for _, tc := range []struct {
+		name, contentType, body, want string
+	}{
+		{"html page", "text/html", "<html><body>SECRET-INTERNAL-RESPONSE</body></html>", "an HTML page"},
+		{"json", "application/json", `{"secret":"SECRET-INTERNAL-RESPONSE"}`, "status 500"},
+		{"empty", "", "", "empty response"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := newTechnitiumTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+				if tc.contentType != "" {
+					w.Header().Set("Content-Type", tc.contentType)
+				}
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte(tc.body))
+			})
+			defer server.Close()
+
+			err := NewTechnitiumClientWithHTTPClient(server.URL, "token", server.Client()).HealthCheck(context.Background())
+			if err == nil {
+				t.Fatal("expected an HTTP status failure")
+			}
+			msg := err.Error()
+			if strings.Contains(msg, "SECRET") || strings.Contains(msg, "/api/") {
+				t.Errorf("error %q quotes the response or the request path", msg)
+			}
+			if !strings.Contains(msg, "500 Internal Server Error") || !strings.Contains(msg, tc.want) {
+				t.Errorf("error %q; want the status and %q", msg, tc.want)
+			}
+		})
+	}
+}
+
 func TestTechnitiumClientListZonesHealthAndZoneExists(t *testing.T) {
 	server := newTechnitiumTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {

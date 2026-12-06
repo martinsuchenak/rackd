@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/martinsuchenak/rackd/internal/log"
 	securl "github.com/martinsuchenak/rackd/internal/webhook"
 )
 
@@ -161,15 +162,20 @@ func (c *TechnitiumClient) doAPI(ctx context.Context, method, path string, param
 		defer func() { _ = resp.Body.Close() }()
 	}
 
-	// Check for non-2xx HTTP status before attempting JSON decode. Include a
-	// body excerpt so operators can tell a reverse-proxy 404 (HTML) from a
-	// Technitium error (JSON) and see the server's own message.
+	// Check for non-2xx HTTP status before attempting JSON decode. Neither
+	// the error nor the log quotes the body: the error reaches API and MCP
+	// callers, the in-app log is readable by roles that can't edit the
+	// provider, and the endpoint can be any host the SSRF policy allows, so
+	// either would let them read from that host. Saying whether the answer
+	// was an HTML page still tells a reverse proxy or web server apart from
+	// the Technitium API.
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		if len(body) > 0 {
-			return fmt.Errorf("HTTP error: status %d %s (path %s, response: %s)", resp.StatusCode, resp.Status, path, strings.TrimSpace(string(body)))
-		}
-		return fmt.Errorf("HTTP error: status %d %s (path %s, empty response body)", resp.StatusCode, resp.Status, path)
+		n, _ := io.Copy(io.Discard, io.LimitReader(resp.Body, 512))
+		contentType := resp.Header.Get("Content-Type")
+		log.Warn("DNS provider returned an HTTP error",
+			"endpoint", c.endpoint, "path", path, "status", resp.Status,
+			"content_type", contentType, "body_bytes", n)
+		return fmt.Errorf("HTTP error: status %s%s", resp.Status, answerKind(contentType, n))
 	}
 
 	var apiResp apiResponse
@@ -193,6 +199,20 @@ func (c *TechnitiumClient) doAPI(ctx context.Context, method, path string, param
 	}
 
 	return nil
+}
+
+// answerKind describes a failed response without quoting it: an HTML page
+// usually means the endpoint is a web server or proxy rather than the
+// Technitium API.
+func answerKind(contentType string, bodyLen int64) string {
+	switch {
+	case bodyLen == 0:
+		return " (empty response)"
+	case strings.Contains(strings.ToLower(contentType), "html"):
+		return " (an HTML page, not the Technitium API)"
+	default:
+		return ""
+	}
 }
 
 // toFQDN turns a zone-relative record name into the fully qualified name
