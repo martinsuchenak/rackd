@@ -1,7 +1,7 @@
 # Release image, built by GoReleaser (dockers_v2) from the binaries the
 # release already produced: no compiling here. To build from source, use
 # Dockerfile instead.
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates tzdata
 
