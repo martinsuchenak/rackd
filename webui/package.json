@@ -37,14 +37,14 @@
     "validate:types": "bun run ./scripts/validate-openapi-types.ts"
   },
   "dependencies": {
-    "@alpinejs/collapse": "^3.17.5",
-    "@alpinejs/csp": "^3.17.5",
-    "@alpinejs/focus": "^3.17.5",
-    "alpinejs": "^3.17.5",
+    "@alpinejs/collapse": "^3.17.6",
+    "@alpinejs/csp": "^3.17.6",
+    "@alpinejs/focus": "^3.17.6",
+    "alpinejs": "^3.17.6",
     "cytoscape": "^3.35.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/cli": "^4.3.5",
     "@types/alpinejs": "^3.17.0",
     "posthtml": "^0.16.7",
