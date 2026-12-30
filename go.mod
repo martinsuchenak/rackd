@@ -1,6 +1,6 @@
 module github.com/martinsuchenak/rackd
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/go-sql-driver/mysql v1.11.0
@@ -9,7 +9,7 @@ require (
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/martinsuchenak/go-rbac v0.1.0
 	github.com/martinsuchenak/xdal v0.3.0
-	github.com/paularlott/cli v0.10.3
+	github.com/paularlott/cli v0.11.0
 	github.com/paularlott/logger v0.4.0
 	github.com/paularlott/mcp v0.42.0
 	github.com/redis/go-redis/v9 v9.24.1

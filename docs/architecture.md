@@ -86,7 +86,7 @@ Rackd is an open-source IP Address Management (IPAM) and Device Inventory System
 | Component | Technology | Version | Purpose |
 |-----------|------------|---------|---------|
 | **Backend** |
-| Language | Go | 1.27.4+ | Core application logic |
+| Language | Go | 1.27.5+ | Core application logic |
 | Database | SQLite | 3.x | Embedded data storage |
 | SQLite Driver | modernc.org/sqlite | v1.62.0 | CGO-free SQLite driver |
 | Migrations | martinsuchenak/xdal | v0.1.0 | Schema migrations and history |
