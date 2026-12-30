@@ -15,6 +15,10 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
   v5.14.1), SQLite (modernc v1.64.0), the MCP library (paularlott/mcp v0.42.0),
   Alpine.js 3.17.6 and cytoscape 3.35.1. The Docker images are based on
   Alpine 3.25.
+- A PostgreSQL `DATABASE_URL` with `sslmode=verify-ca` and no root certificate
+  now also checks that the server's certificate matches the host name, like
+  `verify-full`. If Rackd can't connect after upgrading, set `sslrootcert` to
+  the server's root certificate, or connect by a name the certificate covers.
 
 ### Security
 
