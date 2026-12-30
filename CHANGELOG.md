@@ -9,6 +9,19 @@ and [GitHub releases](https://github.com/martinsuchenak/rackd/releases).
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencies updated, including xdal v0.3.0, the PostgreSQL driver (pgx
+  v5.14.1), SQLite (modernc v1.64.0), the MCP library (paularlott/mcp v0.42.0),
+  Alpine.js 3.17.6 and cytoscape 3.35.1. The Docker images are based on
+  Alpine 3.25.
+
+### Security
+
+- Built with Go 1.27.5 and golang.org/x/net v0.65.0, which fix an HTTP/2
+  vulnerability ([GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052))
+  reachable from the HTTP and MCP server, webhook delivery and the CLI.
+
 ## [0.8.1] - 2026-12-07
 
 Security fixes from a penetration test of v0.8.0, and an offline command to
